@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KarobarSaathi — Stock &amp; Inventory Calculator | इन्वेंटरी कैलकुलेटर</title>
+<style>
+  :root{
+    --accent:#4f46e5; --accent-dark:#4338ca; --bg:#f4f5fb;
+    --card:#ffffff; --text:#1f2430; --muted:#5b6272; --line:#e4e6f0;
+    --ok:#15803d; --warn:#b45309; --danger:#b91c1c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",sans-serif;
+       background:var(--bg);color:var(--text);line-height:1.5;padding:16px}
+  .wrap{max-width:820px;margin:0 auto}
+  header{text-align:center;margin:18px 0 22px}
+  header h1{font-size:1.45rem;color:var(--accent-dark)}
+  header p{color:var(--muted);font-size:.9rem;margin-top:4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(30,30,80,.06)}
+  .card h2{font-size:1.05rem;margin-bottom:14px;color:var(--accent-dark)}
+  .grid{display:grid;grid-template-columns:1fr;gap:12px}
+  @media(min-width:560px){.grid{grid-template-columns:1fr 1fr 1fr}}
+  label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:4px}
+  input[type=number],input[type=text],select{
+    width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:9px;
+    font-size:1rem;background:#fff;color:var(--text)}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  .err{color:var(--danger);font-size:.78rem;margin-top:3px;min-height:1em}
+  button{background:var(--accent);color:#fff;border:0;border-radius:10px;
+         padding:12px 20px;font-size:1rem;font-weight:600;cursor:pointer;width:100%}
+  button:hover{background:var(--accent-dark)}
+  button.ghost{background:#eef0fb;color:var(--accent-dark);margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th,td{padding:8px 6px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.03em}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.75rem;font-weight:700}
+  .b-ok{background:#dcfce7;color:var(--ok)} .b-warn{background:#fef3c7;color:var(--warn)}
+  .b-danger{background:#fee2e2;color:var(--danger)}
+  .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat .box{background:#f6f7fd;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .stat .lbl{font-size:.75rem;color:var(--muted);font-weight:600}
+  .stat .val{font-size:1.2rem;font-weight:700;margin-top:2px}
+  .hint{font-size:.78rem;color:var(--muted);margin-top:6px}
+  .hidden{display:none}
+  @media(min-width:560px){button{width:auto;padding:12px 28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Stock / Inventory Calculator</h1>
+    <p>स्टॉक कैलकुलेटर — closing stock, reorder alerts &amp; simple valuation (सब कुछ आपके browser में)</p>
+  </header>
+
+  <div class="card">
+    <h2>Details / विवरण</h2>
+    <div class="grid">
+      <div>
+        <label for="itemName">Item / Item name / सामान का नाम</label>
+        <input type="text" id="itemName" placeholder="e.g. Rice 5kg / चावल">
+      </div>
+      <div>
+        <label for="unit">Unit / इकाई</label>
+        <select id="unit">
+          <option value="pcs">pcs / नग</option>
+          <option value="kg">kg / किलो</option>
+          <option value="ltr">ltr / लीटर</option>
+          <option value="box">box / बक्सा</option>
+          <option value="pkt">pkt / पैकेट</option>
+        </select>
+      </div>
+      <div>
+        <label for="avgCost">Avg. cost per unit (₹)</label>
+        <input type="number" id="avgCost" min="0" step="any" placeholder="0.00">
+        <div class="err" id="avgCostErr"></div>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div>
+        <label for="opening">Opening stock</label>
+        <input type="number" id="opening" min="0" step="any" value="0">
+        <div class="err" id="openingErr"></div>
+      </div>
+      <div>
+        <label for="purchased">Purchases (this period)</label>
+        <input type="number" id="purchased" min="0" step="any" value="0">
+        <div class="err" id="purchasedErr"></div>
+      </div>
+      <div>
+        <label for="sold">Sales / issues (this period)</label>
+        <input type="number" id="sold" min="0" step="any" value="0">
+        <div class="err" id="soldErr"></div>
+      </div>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <div>
+        <label for="reorderPoint">Reorder point (alert below this)</label>
+        <input type="number" id="reorderPoint" min="0" step="any" placeholder="e.g. 10">
+        <div class="err" id="reorderPointErr"></div>
+      </div>
+      <div>
+        <label for="safetyStock">Safety stock (optional)</label>
+        <input type="number" id="safetyStock" min="0" step="any" value="0">
+        <div class="err" id="safetyStockErr"></div>
+      </div>
+      <div></div>
+    </div>
+    <button id="calcBtn" style="margin-top:16px">Calculate / गणना करें</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <h2>Result / परिणाम</h2>
+    <div class="stat" id="stats"></div>
+    <div style="margin-top:14px" id="alerts"></div>
+    <table style="margin-top:14px">
+      <thead><tr><th>Particular</th><th style="text-align:right">Qty</th><th style="text-align:right">Value (₹)</th></tr></thead>
+      <tbody id="detailRows"></tbody>
+    </table>
+    <button class="ghost" id="resetBtn">Reset / रीसेट</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var fields = ["avgCost","opening","purchased","sold","reorderPoint","safetyStock"];
+
+  function num(id){
+    var v = $(id).value.trim();
+    if(v === "") return null;
+    var n = Number(v);
+    return isFinite(n) ? n : NaN;
+  }
+  function fmt(n){
+    if(!isFinite(n)) return "—";
+    return n.toLocaleString("en-IN",{maximumFractionDigits:2});
+  }
+  function badge(cls,text){ return '<span class="badge '+cls+'">'+text+'</span>'; }
+
+  function validate(){
+    var ok = true;
+    fields.forEach(function(f){ $(f+"Err").textContent = ""; });
+    var vals = {};
+    fields.forEach(function(f){
+      var v = num(f);
+      var el = $(f);
+      if(v === null){ vals[f] = null; return; }
+      if(isNaN(v) || v < 0){
+        $(f+"Err").textContent = "Please enter a valid non-negative number / कृपया सही संख्या दर्ज करें";
+        el.style.borderColor = "var(--danger)";
+        ok = false;
+      } else {
+        el.style.borderColor = "";
+        vals[f] = v;
+      }
+    });
+    // reorder/safety may be empty → treated as 0; avgCost empty → 0
+    ["avgCost","reorderPoint","safetyStock"].forEach(function(f){ if(vals[f]===null) vals[f]=0; });
+    ["opening","purchased","sold"].forEach(function(f){ if(vals[f]===null) vals[f]=0; });
+    return ok ? vals : null;
+  }
+
+  function calculate(){
+    var v = validate();
+    if(!v) return;
+    var closing = v.opening + v.purchased - v.sold;
+    var stockout = closing < 0;
+    if(stockout) closing = 0; // never show negative physical stock
+    var value = closing * v.avgCost;
+    var reorderQty = v.reorderPoint > 0 ? Math.max(0, v.reorderPoint - closing) : 0;
+
+    var name = $("itemName").value.trim() || "Item";
+    var unit = $("unit").value;
+
+    $("stats").innerHTML =
+      '<div class="box"><div class="lbl">Opening / प्रारंभिक</div><div class="val">'+fmt(v.opening)+' '+unit+'</div></div>'+
+      '<div class="box"><div class="lbl">Closing / समापन स्टॉक</div><div class="val">'+fmt(closing)+' '+unit+'</div></div>'+
+      '<div class="box"><div class="lbl">Stock value / मूल्य</div><div class="val">₹'+fmt(value)+'</div></div>'+
+      '<div class="box"><div class="lbl">Reorder need / पुनःऑर्डर</div><div class="val">'+fmt(reorderQty)+' '+unit+'</div></div>';
+
+    var alerts = "";
+    if(stockout){
+      alerts += '<p>'+badge("b-danger","STOCK-OUT")+' Sales exceeded available stock by '+fmt(Math.abs(v.opening+v.purchased-v.sold))+' '+unit+'.</p>';
+    } else if(closing <= v.safetyStock && v.safetyStock > 0){
+      alerts += '<p>'+badge("b-warn","BELOW SAFETY STOCK")+' Closing stock is at/below safety level ('+fmt(v.safetyStock)+' '+unit+').</p>';
+    } else if(v.reorderPoint > 0 && closing < v.reorderPoint){
+      alerts += '<p>'+badge("b-warn","LOW STOCK")+' Closing stock is below reorder point. Suggested reorder: <b>'+fmt(reorderQty)+' '+unit+'</b>.</p>';
+    } else if(closing === 0 && (v.opening+v.purchased) > 0){
+      alerts += '<p>'+badge("b-danger","OUT OF STOCK")+' All stock has been sold or issued.</p>';
+    } else {
+      alerts += '<p>'+badge("b-ok","OK")+' Stock level is healthy for <b>'+name+'</b>.</p>';
+    }
+    $("alerts").innerHTML = alerts;
+
+    $("detailRows").innerHTML =
+      '<tr><td>Opening stock / प्रारंभिक</td><td class="num">'+fmt(v.opening)+'</td><td class="num">₹'+fmt(v.opening*v.avgCost)+'</td></tr>'+
+      '<tr><td>(+) Purchases / खरीद</td><td class="num">'+fmt(v.purchased)+'</td><td class="num">—</td></tr>'+
+      '<tr><td>(−) Sales / बिक्री</td><td class="num">'+fmt(v.sold)+'</td><td class="num">—</td></tr>'+
+      '<tr><td><b>Closing stock / समापन</b></td><td class="num"><b>'+fmt(closing)+'</b></td><td class="num"><b>₹'+fmt(value)+'</b></td></tr>';
+
+    $("resultCard").classList.remove("hidden");
+    $("resultCard").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+
+  $("calcBtn").addEventListener("click", calculate);
+  fields.concat(["itemName"]).forEach(function(id){
+    $(id).addEventListener("keydown", function(e){ if(e.key==="Enter") calculate(); });
+  });
+  $("resetBtn").addEventListener("click", function(){
+    document.querySelectorAll("input,select").forEach(function(el){ if(el.id!=="itemName") el.value = el.type==="number" ? "0" : el.value; });
+    $("itemName").value=""; $("avgCost").value=""; $("reorderPoint").value=""; $("safetyStock").value="0";
+    $("resultCard").classList.add("hidden");
+  });
+})();
+</script>
+</body>
+</html>
